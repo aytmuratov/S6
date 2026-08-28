@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+<div class="container">
+  <h1>💰 <span>Expense</span> Tracker</h1>
+  <p class="sub">Track your income and expenses, understand your spending.</p>
+
+  <div class="cards">
+    <div class="sum"><div class="l">Total Income</div><div class="v income">${{ "%.2f"|format(total_income) }}</div></div>
+    <div class="sum"><div class="l">Total Expenses</div><div class="v expense">${{ "%.2f"|format(total_expense) }}</div></div>
+    <div class="sum"><div class="l">Balance</div><div class="v {{ 'income' if balance>=0 else 'expense' }}">${{ "%.2f"|format(balance) }}</div></div>
+  </div>
+
+  <div class="month-nav">
+    <label style="color:var(--muted)">View month:</label>
+    <input type="month" id="monthInput" value="{{ month }}">
+    <a href="{{ url_for('index') }}">This month</a>
+  </div>
+
+  <div class="layout">
+    <div>
+      <form class="filters" method="get" action="{{ url_for('index') }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search description/category...">
+        <select name="cat">
+          <option value="">All Categories</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {{ 'selected' if cat==c }}>{{ c }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Filter</button>
+        {% if q or cat %}<a href="{{ url_for('index') }}" style="color:var(--acc)">Clear</a>{% endif %}
+      </form>
+
+      {% if transactions %}
+        {% for t in transactions %}
+        <div class="tx">
+          <div class="ico {{ t.type }}">{{ '📈' if t.type=='income' else '📉' }}</div>
+          <div class="grow">
+            <div class="title">{{ t.description or t.category }}</div>
+            <div class="meta">{{ t.date }} · {{ t.category }}{% if t.type=='income' %} · Income{% endif %}</div>
+          </div>
+          <div class="amt {{ t.type }}">{{ '+' if t.type=='income' else '-' }}${{ "%.2f"|format(t.amount) }}</div>
+          <a class="del" href="{{ url_for('delete', tid=t.id) }}" onclick="return confirm('Delete?')">🗑</a>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty"><div style="font-size:3rem">📭</div><p>No transactions in this view.</p></div>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>➕ Add Transaction</h3>
+        <form method="post" action="{{ url_for('add') }}">
+          <div class="seg" id="typeSeg">
+            <button type="button" data-type="expense" class="active" onclick="setType('expense')">− Expense</button>
+            <button type="button" data-type="income" onclick="setType('income')">+ Income</button>
+          </div>
+          <input type="hidden" name="type" id="typeField" value="expense">
+          <div class="field" style="margin-top:12px">
+            <label>Amount</label>
+            <input type="number" step="0.01" name="amount" min="0" placeholder="0.00" required>
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <select name="category">
+              {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <input type="text" name="description" placeholder="e.g. Groceries">
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" name="date" value="{{ today }}">
+          </div>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>📊 Spending by Category</h3>
+        <canvas id="catChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<div class="flash-wrap">{% for cat,msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
